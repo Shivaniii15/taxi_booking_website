@@ -1,0 +1,19 @@
+-- CabsOnline MySQL Setup Commands
+-- Name: Shivani (23207535)
+-- This shows the actual Query used on the webdev server for CabsOnline.
+
+CREATE TABLE bookings (
+    booking_id       int(11)      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    booking_ref      varchar(10)  NOT NULL,
+    cname            varchar(100) NOT NULL,
+    phone            varchar(15)  NOT NULL,
+    unumber          varchar(10)  DEFAULT NULL,
+    snumber          varchar(10)  NOT NULL,
+    stname           varchar(100) NOT NULL,
+    sbname           varchar(100) DEFAULT NULL,
+    dsbname          varchar(100) DEFAULT NULL,
+    pickup_date      varchar(20)  NOT NULL,
+    pickup_time      varchar(10)  NOT NULL,
+    booking_datetime datetime     DEFAULT current_timestamp(),
+    status           varchar(20)  DEFAULT 'unassigned'
+);

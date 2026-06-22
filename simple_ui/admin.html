@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!--
+  Student: Shivani (23207535)
+  File: admin.html
+  Description: CabsOnline admin page for staff to manage booking requests. 
+	       Staff can search for bookings using a reference number or view all 
+	       unassigned bookings scheduled within the next 2 hours. They can assign a taxi 
+	       to a booking using the Assign button. All booking data is retrieved from admin.php 
+	       using Fetch and displayed in the #content section without reloading the page.-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CabsOnline : Admin</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      padding: 30px 20px;
+    }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto 28px;
+    }
+
+    header h1 { font-size: 1.8rem; color: #1a1a2e; }
+    header p  { color: #555; margin-top: 4px; font-size: 0.9rem; }
+
+    .search-bar {
+      max-width: 1000px;
+      margin: 0 auto 24px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 20px 24px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .search-bar > div { flex: 1; }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      color: #222;
+      background: #fafafa;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #3b82f6;
+      background: #fff;
+    }
+
+    input[type="button"] {
+      padding: 10px 24px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    input[type="button"]:hover { background: #1d4ed8; }
+
+    .content-wrap {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    div.content {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead tr { background: #1e3a5f; color: #fff; }
+    thead th { padding: 12px 14px; text-align: left; font-weight: 600; }
+
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover           { background: #eff6ff; }
+    tbody td { padding: 11px 14px; color: #333; border-bottom: 1px solid #e5e7eb; }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .status-unassigned { background: #fef3c7; color: #92400e; }
+    .status-assigned   { background: #d1fae5; color: #065f46; }
+
+    .btn-assign {
+      padding: 6px 14px;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-assign:hover    { background: #15803d; }
+    .btn-assign:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .msg-box {
+      padding: 14px 18px;
+      border-radius: 8px;
+      font-size: 0.93rem;
+    }
+
+    .msg-success {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      color: #166534;
+    }
+
+    .msg-error {
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: #b91c1c;
+    }
+
+    .msg-info {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      color: #1e40af;
+    }
+
+    #assignMsg { margin-top: 16px; }
+  </style>
+  <script src="admin.js"></script>
+</head>
+<body>
+  <header>
+    <h1>CabsOnline : Admin Panel</h1>
+    <p>Search bookings by reference number, or leave blank to see all unassigned pickups within the next 2 hours.</p>
+  </header>
+
+  <div class="search-bar">
+    <div>
+      <label for="bsearch">Booking Reference (optional)</label>
+      <input type="text" name="bsearch" id="bsearch" placeholder="e.g. BRN00001">
+    </div>
+    <input type="button" name="sbutton" value="Search Bookings" onclick="searchBookings()">
+  </div>
+
+  <div class="content-wrap">
+    <!-- Results table and messages are injected here -->
+    <div class="content" id="content"></div>
+    <div id="assignMsg"></div>
+  </div>
+</body>
+</html>

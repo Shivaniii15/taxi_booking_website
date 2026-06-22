@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<!--
+  Student: Shivani (23207535)
+  File: index.html
+  Description: CabsOnline Part 2 - React-based extension of the CabsOnline taxi
+               booking system. Built with React (CDN), Babel standalone, and
+               Google Fonts. Features four extended functions:
+               1. Enhanced Booking Form  - connects to ../assign/booking.php
+               2. Booking Tracker        - look up booking status by reference
+               3. Driver View            - shows assigned upcoming pickups
+               4. Payment Processing     - simulated card payment after booking
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CabsOnline</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    :root {
+      --rose:      #f9a8c9;
+      --rose-deep: #e879a0;
+      --blush:     #fce4ec;
+      --lavender:  #e8d5f5;
+      --lav-deep:  #c084fc;
+      --mint:      #d1fae5;
+      --mint-deep: #34d399;
+      --peach:     #fde8d8;
+      --cream:     #fffaf7;
+      --white:     #ffffff;
+      --text:      #4a3f4a;
+      --text-soft: #9d8fa0;
+      --shadow:    0 4px 32px rgba(180,120,160,0.10);
+      --shadow-lg: 0 8px 48px rgba(180,120,160,0.18);
+      --radius:    18px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* background blobs */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 520px; height: 520px;
+      background: radial-gradient(circle, #f9a8c9, #e8d5f5);
+      top: -120px; right: -140px;
+    }
+    body::after {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, #fde8d8, #fce4ec);
+      bottom: -100px; left: -100px;
+    }
+
+    #root { position: relative; z-index: 1; }
+
+    /* nav bar */
+    nav {
+      background: rgba(255,255,255,0.82);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(249,168,201,0.25);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--rose-deep);
+      margin-right: auto;
+      letter-spacing: -0.5px;
+    }
+
+    .nav-logo span { color: var(--text); }
+
+    .nav-tab {
+      padding: 8px 18px;
+      border-radius: 99px;
+      border: none;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .nav-tab:hover { background: var(--blush); color: var(--rose-deep); }
+
+    .nav-tab.active {
+      background: linear-gradient(135deg, var(--rose), var(--lav-deep));
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* page layout */
+    .page {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+      animation: fadeUp 0.35s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .page-sub {
+      color: var(--text-soft);
+      font-size: 0.92rem;
+      margin-bottom: 32px;
+    }
+
+    /* card container */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 32px;
+      border: 1px solid rgba(249,168,201,0.18);
+    }
+
+    /* form inputs */
+    .field { margin-bottom: 18px; }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .field label .req { color: var(--rose-deep); }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #f0e0ea;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fffcfd;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+    }
+
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--rose);
+      box-shadow: 0 0 0 3px rgba(249,168,201,0.2);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--rose-deep), var(--lav-deep));
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      margin-top: 8px;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-primary:hover  { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+      padding: 9px 22px;
+      background: var(--blush);
+      color: var(--rose-deep);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover { background: #fad0df; }
+
+    /* alert messages */
+    .alert {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      margin-top: 18px;
+      line-height: 1.6;
+    }
+
+    .alert-success { background: var(--mint);    color: #065f46; border: 1.5px solid var(--mint-deep); }
+    .alert-error   { background: #fef2f2;         color: #b91c1c; border: 1.5px solid #fca5a5; }
+    .alert-info    { background: var(--lavender); color: #5b21b6; border: 1.5px solid var(--lav-deep); }
+    .alert-peach   { background: var(--peach);    color: #92400e; border: 1.5px solid #fbbf24; }
+
+    /* confirmation card after booking */
+    .confirm-card {
+      background: linear-gradient(135deg, #fce4ec, #e8d5f5);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      margin-top: 20px;
+      border: 1.5px solid rgba(249,168,201,0.4);
+    }
+
+    .confirm-card .emoji { font-size: 2.5rem; margin-bottom: 10px; }
+
+    .confirm-card h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .confirm-detail {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(180,120,160,0.15);
+      font-size: 0.9rem;
+    }
+
+    .confirm-detail:last-child { border-bottom: none; }
+    .confirm-detail .label { color: var(--text-soft); font-weight: 500; }
+    .confirm-detail .value { font-weight: 600; color: var(--text); }
+
+    /* status badges */
+    .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-unassigned { background: var(--peach);    color: #92400e; }
+    .badge-assigned   { background: var(--mint);     color: #065f46; }
+    .badge-paid       { background: var(--lavender); color: #5b21b6; }
+
+    /* tracker result */
+    .tracker-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      margin-top: 24px;
+      border: 1px solid rgba(249,168,201,0.2);
+    }
+
+    .tracker-header {
+      background: linear-gradient(135deg, var(--rose), var(--lavender));
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tracker-header h3 {
+      font-family: 'Playfair Display', serif;
+      color: var(--text);
+      font-size: 1.15rem;
+    }
+
+    .tracker-body { padding: 20px 24px; }
+
+    /* driver view cards */
+    .driver-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(249,168,201,0.18);
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .driver-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+    .driver-avatar {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--rose), var(--lavender));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .driver-info h4 { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; }
+    .driver-info p  { color: var(--text-soft); font-size: 0.83rem; line-height: 1.5; }
+
+    .driver-meta {
+      margin-left: auto;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .driver-time {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--rose-deep);
+    }
+
+    .driver-date { font-size: 0.78rem; color: var(--text-soft); margin-top: 2px; }
+
+    /* payment card visual */
+    .card-visual {
+      background: linear-gradient(135deg, #e879a0, #c084fc);
+      border-radius: 14px;
+      padding: 24px 28px;
+      color: #fff;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-visual::before {
+      content: '';
+      position: absolute;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      top: -60px; right: -40px;
+    }
+
+    .card-visual::after {
+      content: '';
+      position: absolute;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      bottom: -30px; left: 20px;
+    }
+
+    .card-chip { font-size: 1.8rem; margin-bottom: 14px; }
+    .card-number { font-size: 1.1rem; letter-spacing: 0.18em; font-weight: 300; margin-bottom: 16px; }
+    .card-footer { display: flex; justify-content: space-between; font-size: 0.82rem; opacity: 0.9; }
+
+    .fare-display {
+      text-align: center;
+      padding: 18px;
+      background: var(--blush);
+      border-radius: var(--radius-sm);
+      margin-bottom: 22px;
+    }
+
+    .fare-display .amount {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.4rem;
+      font-weight: 700;
+      color: var(--rose-deep);
+    }
+
+    .fare-display .label { font-size: 0.82rem; color: var(--text-soft); margin-top: 2px; }
+
+    /* loading spinner */
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid var(--blush);
+      border-top-color: var(--rose-deep);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 16px auto;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-soft);
+    }
+
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// --- helper functions ---
+
+// returns todays date and current time as strings
+function getNow() {
+  const now = new Date();
+  const date = now.toISOString().split('T')[0];
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  return { date, time: `${hh}:${mm}` };
+}
+
+// converts YYYY-MM-DD to DD/MM/YYYY for display
+function formatDisplayDate(yyyymmdd) {
+  if (!yyyymmdd) return '';
+  const p = yyyymmdd.split('-');
+  return `${p[2]}/${p[1]}/${p[0]}`;
+}
+
+// estimates a fare for display purposes based on address fields
+function estimateFare(snumber, stname) {
+  const base = 8.50;
+  const n = parseInt(snumber) || 10;
+  return (base + (n % 20) * 0.5 + stname.length * 0.3).toFixed(2);
+}
+
+// --- feature 1: booking form ---
+// takes customer inputs, validates them, sends to booking.php via fetch
+function BookingPage({ onBookingSuccess }) {
+  const { date: todayDate, time: nowTime } = getNow();
+  const [form, setForm] = useState({
+    cname:'', phone:'', unumber:'', snumber:'', stname:'',
+    sbname:'', dsbname:'', date: todayDate, time: nowTime
+  });
+  const [error, setError]     = useState('');
+  const [loading, setLoading] = useState(false);
+  const [result, setResult]   = useState(null);
+
+  function set(field, val) { setForm(f => ({ ...f, [field]: val })); }
+
+  async function handleSubmit() {
+    setError('');
+    const { cname, phone, snumber, stname, date, time } = form;
+    if (!cname || !phone || !snumber || !stname || !date || !time) {
+      setError('Please fill in all required fields.'); return;
+    }
+    if (!/^\d{10,12}$/.test(phone)) {
+      setError('Phone number must be 10-12 digits, no spaces or dashes.'); return;
+    }
+    const pickup = new Date(`${date}T${time}`);
+    if (pickup < new Date()) {
+      setError('Pickup date and time cannot be in the past.'); return;
+    }
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      Object.entries(form).forEach(([k,v]) => fd.append(k, v));
+      const res  = await fetch('../assign/booking.php', { method:'POST', body: fd });
+      const data = await res.json();
+      setResult({ ...data, snumber, stname, sbname: form.sbname, dsbname: form.dsbname });
+      onBookingSuccess(data.ref);
+    } catch {
+      setError('Could not reach the server. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (result) return (
+    <div className="page">
+      <div className="confirm-card">
+        <div className="emoji">&#127800;</div>
+        <h3>You're all booked!</h3>
+        <div className="confirm-detail">
+          <span className="label">Reference</span>
+          <span className="value">{result.ref}</span>
+        </div>
+        <div className="confirm-detail">
+          <span className="label">Pickup Date</span>
+          <span className="value">{result.date}</span>
+        </div>
+        <div className="confirm-detail">
+          <span className="label">Pickup Time</span>
+          <span className="value">{result.time}</span>
+        </div>
+        <div className="confirm-detail">
+          <span className="label">From</span>
+          <span className="value">{result.snumber} {result.stname}{result.sbname ? `, ${result.sbname}` : ''}</span>
+        </div>
+        {result.dsbname && <div className="confirm-detail">
+          <span className="label">To</span>
+          <span className="value">{result.dsbname}</span>
+        </div>}
+        <div style={{marginTop:20, display:'flex', gap:10}}>
+          <button className="btn-secondary" style={{flex:1}} onClick={() => setResult(null)}>New Booking</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="page">
+      <p className="page-title">Book a Ride &#128662;</p>
+      <p className="page-sub">Auckland &amp; surrounding areas</p>
+      <div className="card">
+        <div className="field">
+          <label>Customer Name <span className="req">*</span></label>
+          <input placeholder="e.g. Shivani" value={form.cname} onChange={e=>set('cname',e.target.value)}/>
+        </div>
+        <div className="field">
+          <label>Phone Number <span className="req">*</span> &nbsp;<span style={{fontWeight:300,textTransform:'none',letterSpacing:0}}>(10-12 digits)</span></label>
+          <input placeholder="e.g. 0211234567" value={form.phone} onChange={e=>set('phone',e.target.value)}/>
+        </div>
+        <div className="row-2">
+          <div className="field">
+            <label>Unit Number</label>
+            <input placeholder="e.g. 3A" value={form.unumber} onChange={e=>set('unumber',e.target.value)}/>
+          </div>
+          <div className="field">
+            <label>Street Number <span className="req">*</span></label>
+            <input placeholder="e.g. 55" value={form.snumber} onChange={e=>set('snumber',e.target.value)}/>
+          </div>
+        </div>
+        <div className="field">
+          <label>Street Name <span className="req">*</span></label>
+          <input placeholder="e.g. Queen Street" value={form.stname} onChange={e=>set('stname',e.target.value)}/>
+        </div>
+        <div className="row-2">
+          <div className="field">
+            <label>Pickup Suburb</label>
+            <input placeholder="e.g. Auckland CBD" value={form.sbname} onChange={e=>set('sbname',e.target.value)}/>
+          </div>
+          <div className="field">
+            <label>Destination Suburb</label>
+            <input placeholder="e.g. Newmarket" value={form.dsbname} onChange={e=>set('dsbname',e.target.value)}/>
+          </div>
+        </div>
+        <div className="row-2">
+          <div className="field">
+            <label>Pickup Date <span className="req">*</span></label>
+            <input type="date" value={form.date} min={todayDate} onChange={e=>set('date',e.target.value)}/>
+          </div>
+          <div className="field">
+            <label>Pickup Time <span className="req">*</span></label>
+            <input type="time" value={form.time} onChange={e=>set('time',e.target.value)}/>
+          </div>
+        </div>
+        {error && <div className="alert alert-error">{error}</div>}
+        <button className="btn-primary" onClick={handleSubmit} disabled={loading}>
+          {loading ? 'Booking...' : 'Book Now'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// --- feature 2: booking tracker ---
+// lets customer look up their booking status by reference number
+function TrackerPage({ lastRef }) {
+  const [refInput, setRefInput] = useState(lastRef || '');
+  const [result,   setResult]   = useState(null);
+  const [error,    setError]    = useState('');
+  const [loading,  setLoading]  = useState(false);
+
+  async function handleSearch() {
+    setError(''); setResult(null);
+    const val = refInput.trim().toUpperCase();
+    if (!val) { setError('Please enter a booking reference number.'); return; }
+    if (!/^BRN\d{5}$/.test(val)) { setError('Reference must be in format BRNxxxxx (e.g. BRN00001).'); return; }
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      fd.append('action', 'search');
+      fd.append('bsearch', val);
+      const res  = await fetch('../assign/admin.php', { method:'POST', body: fd });
+      const data = await res.json();
+      if (data.records && data.records.length > 0) {
+        setResult(data.records[0]);
+      } else {
+        setError(`No booking found for ${val}.`);
+      }
+    } catch {
+      setError('Could not reach the server. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const statusColor = result
+    ? (result.status === 'assigned' ? 'badge-assigned' : 'badge-unassigned')
+    : '';
+
+  const statusMsg = result
+    ? (result.status === 'assigned'
+        ? '\u{1F696} A driver has been assigned to your booking! Get ready.'
+        : '\u23F3 Your booking is confirmed. A driver will be assigned soon.')
+    : '';
+
+  return (
+    <div className="page">
+      <p className="page-title">Track My Booking &#128269;</p>
+      <p className="page-sub">Enter your reference number to check your booking status</p>
+      <div className="card">
+        <div className="field">
+          <label>Booking Reference</label>
+          <input
+            placeholder="e.g. BRN00001"
+            value={refInput}
+            onChange={e => setRefInput(e.target.value.toUpperCase())}
+            onKeyDown={e => e.key === 'Enter' && handleSearch()}
+          />
+        </div>
+        {error && <div className="alert alert-error">{error}</div>}
+        <button className="btn-primary" onClick={handleSearch} disabled={loading}>
+          {loading ? 'Searching...' : 'Track Booking'}
+        </button>
+      </div>
+
+      {loading && <div className="spinner"/>}
+
+      {result && (
+        <div className="tracker-card">
+          <div className="tracker-header">
+            <h3>{result.booking_ref}</h3>
+            <span className={`badge ${statusColor}`}>{result.status}</span>
+          </div>
+          <div className="tracker-body">
+            <div className="alert alert-info" style={{marginTop:0, marginBottom:16}}>{statusMsg}</div>
+            <div className="confirm-detail">
+              <span className="label">Customer</span>
+              <span className="value">{result.cname}</span>
+            </div>
+            <div className="confirm-detail">
+              <span className="label">Phone</span>
+              <span className="value">{result.phone}</span>
+            </div>
+            <div className="confirm-detail">
+              <span className="label">Pickup</span>
+              <span className="value">{result.pickup_datetime}</span>
+            </div>
+            <div className="confirm-detail">
+              <span className="label">From</span>
+              <span className="value">{result.sbname || '-'}</span>
+            </div>
+            <div className="confirm-detail">
+              <span className="label">To</span>
+              <span className="value">{result.dsbname || '-'}</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- feature 3: driver view ---
+// shows all assigned upcoming pickups for drivers
+function DriverPage() {
+  const [bookings, setBookings] = useState([]);
+  const [loading,  setLoading]  = useState(false);
+  const [loaded,   setLoaded]   = useState(false);
+  const [error,    setError]    = useState('');
+
+  async function loadAssigned() {
+    setLoading(true); setError(''); setLoaded(false);
+    try {
+      const fd = new FormData();
+      fd.append('action', 'driver');
+      const res  = await fetch('../assign/admin.php', { method:'POST', body: fd });
+      const data = await res.json();
+      setBookings(data.records || []);
+      setLoaded(true);
+    } catch {
+      setError('Could not load bookings. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const emojis = ['\u{1F697}', '\u{1F695}', '\u{1F699}', '\u{1F3CE}', '\u{1F690}'];
+
+  return (
+    <div className="page">
+      <p className="page-title">Driver View &#128506;</p>
+      <p className="page-sub">See all assigned upcoming pickups</p>
+
+      <button className="btn-primary" style={{marginBottom:24}} onClick={loadAssigned} disabled={loading}>
+        {loading ? 'Loading...' : 'Load My Pickups'}
+      </button>
+
+      {error && <div className="alert alert-error">{error}</div>}
+      {loading && <div className="spinner"/>}
+
+      {loaded && bookings.length === 0 && (
+        <div className="empty-state">
+          <div className="icon">&#127802;</div>
+          <p>No assigned pickups found right now.<br/>Check back soon!</p>
+        </div>
+      )}
+
+      {bookings.map((b, i) => (
+        <div className="driver-card" key={b.booking_ref}>
+          <div className="driver-avatar">{emojis[i % emojis.length]}</div>
+          <div className="driver-info">
+            <h4>{b.cname}</h4>
+            <p>&#128222; {b.phone}</p>
+            <p>&#128205; {b.sbname || 'Pickup suburb not specified'}</p>
+            {b.dsbname && <p>&#127937; to {b.dsbname}</p>}
+            <p style={{marginTop:6}}><span className="badge badge-assigned">Assigned</span></p>
+          </div>
+          <div className="driver-meta">
+            <div className="driver-time">{b.pickup_datetime.split(' ')[1]}</div>
+            <div className="driver-date">{b.pickup_datetime.split(' ')[0]}</div>
+            <div style={{fontSize:'0.78rem',color:'var(--text-soft)',marginTop:4}}>{b.booking_ref}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// --- feature 4: payment ---
+// handles card payment flow for a given booking reference
+function PaymentPage({ lastRef }) {
+  const [refInput,   setRefInput]   = useState(lastRef || '');
+  const [booking,    setBooking]    = useState(null);
+  const [cardNum,    setCardNum]    = useState('');
+  const [expiry,     setExpiry]     = useState('');
+  const [cvv,        setCvv]        = useState('');
+  const [cardName,   setCardName]   = useState('');
+  const [step,       setStep]       = useState('lookup');
+  const [error,      setError]      = useState('');
+  const [loading,    setLoading]    = useState(false);
+
+  async function lookupBooking() {
+    setError('');
+    const val = refInput.trim().toUpperCase();
+    if (!/^BRN\d{5}$/.test(val)) { setError('Enter a valid reference (e.g. BRN00001).'); return; }
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      fd.append('action','search'); fd.append('bsearch', val);
+      const res  = await fetch('../assign/admin.php', { method:'POST', body: fd });
+      const data = await res.json();
+      if (data.records && data.records.length > 0) {
+        setBooking(data.records[0]);
+        setStep('pay');
+      } else {
+        setError(`No booking found for ${val}.`);
+      }
+    } catch {
+      setError('Could not reach the server.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function formatCardNum(val) {
+    return val.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim();
+  }
+
+  function formatExpiry(val) {
+    const v = val.replace(/\D/g,'').slice(0,4);
+    return v.length > 2 ? v.slice(0,2) + '/' + v.slice(2) : v;
+  }
+
+  function handlePay() {
+    setError('');
+    if (!cardName) { setError('Please enter the cardholder name.'); return; }
+    if (cardNum.replace(/\s/g,'').length < 16) { setError('Please enter a valid 16-digit card number.'); return; }
+    if (expiry.length < 5) { setError('Please enter a valid expiry date.'); return; }
+    if (cvv.length < 3)    { setError('Please enter a valid CVV.'); return; }
+    setLoading(true);
+    setTimeout(() => { setLoading(false); setStep('done'); }, 1800);
+  }
+
+  const fare = booking ? estimateFare(booking.sbname || '10', booking.dsbname || 'Auckland') : '0.00';
+  const maskedCard = cardNum ? '**** **** **** ' + cardNum.replace(/\s/g,'').slice(-4) : '**** **** **** ****';
+
+  if (step === 'lookup') return (
+    <div className="page">
+      <p className="page-title">Pay for Ride &#128179;</p>
+      <p className="page-sub">Enter your booking reference to proceed to payment</p>
+      <div className="card">
+        <div className="field">
+          <label>Booking Reference</label>
+          <input placeholder="e.g. BRN00001" value={refInput}
+            onChange={e=>setRefInput(e.target.value.toUpperCase())}
+            onKeyDown={e=>e.key==='Enter'&&lookupBooking()}/>
+        </div>
+        {error && <div className="alert alert-error">{error}</div>}
+        <button className="btn-primary" onClick={lookupBooking} disabled={loading}>
+          {loading ? 'Looking up...' : 'Continue to Payment'}
+        </button>
+      </div>
+    </div>
+  );
+
+  if (step === 'done') return (
+    <div className="page">
+      <div className="confirm-card">
+        <div className="emoji">&#127881;</div>
+        <h3>Payment Successful!</h3>
+        <div className="confirm-detail">
+          <span className="label">Reference</span>
+          <span className="value">{booking.booking_ref}</span>
+        </div>
+        <div className="confirm-detail">
+          <span className="label">Amount Paid</span>
+          <span className="value" style={{color:'var(--rose-deep)'}}>NZD ${fare}</span>
+        </div>
+        <div className="confirm-detail">
+          <span className="label">Card</span>
+          <span className="value">{maskedCard}</span>
+        </div>
+        <div className="confirm-detail">
+          <span className="label">Status</span>
+          <span className="value"><span className="badge badge-paid">Paid &#10003;</span></span>
+        </div>
+        <div className="alert alert-success" style={{marginTop:16,textAlign:'left'}}>
+          A receipt has been sent to your registered contact. Thank you for riding with CabsOnline! &#127800;
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="page">
+      <p className="page-title">Payment &#128179;</p>
+      <p className="page-sub">Booking {booking.booking_ref} &middot; {booking.cname}</p>
+
+      <div className="fare-display">
+        <div className="amount">NZD ${fare}</div>
+        <div className="label">Estimated fare &middot; {booking.sbname||'-'} to {booking.dsbname||'-'}</div>
+      </div>
+
+      <div className="card-visual">
+        <div className="card-chip">&#128179;</div>
+        <div className="card-number">{cardNum || '**** **** **** ****'}</div>
+        <div className="card-footer">
+          <span>{cardName || 'CARDHOLDER NAME'}</span>
+          <span>{expiry || 'MM/YY'}</span>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="field">
+          <label>Cardholder Name</label>
+          <input placeholder="As on card" value={cardName} onChange={e=>setCardName(e.target.value.toUpperCase())}/>
+        </div>
+        <div className="field">
+          <label>Card Number</label>
+          <input placeholder="1234 5678 9012 3456" value={cardNum}
+            onChange={e=>setCardNum(formatCardNum(e.target.value))} maxLength={19}/>
+        </div>
+        <div className="row-2">
+          <div className="field">
+            <label>Expiry</label>
+            <input placeholder="MM/YY" value={expiry}
+              onChange={e=>setExpiry(formatExpiry(e.target.value))} maxLength={5}/>
+          </div>
+          <div className="field">
+            <label>CVV</label>
+            <input placeholder="..." value={cvv} type="password"
+              onChange={e=>setCvv(e.target.value.replace(/\D/g,'').slice(0,3))} maxLength={3}/>
+          </div>
+        </div>
+        {error && <div className="alert alert-error">{error}</div>}
+        <button className="btn-primary" onClick={handlePay} disabled={loading}>
+          {loading ? 'Processing...' : `Pay NZD $${fare}`}
+        </button>
+        <button className="btn-secondary" style={{width:'100%',marginTop:10}}
+          onClick={()=>{setStep('lookup');setBooking(null);}}>
+          &larr; Back
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// --- main app component ---
+// renders the nav and swaps between the 4 feature pages
+function App() {
+  const [tab,     setTab]     = useState('book');
+  const [lastRef, setLastRef] = useState('');
+
+  const tabs = [
+    { id:'book',    label:'\u2728 Book a Ride' },
+    { id:'track',   label:'\u{1F50D} Track Booking' },
+    { id:'driver',  label:'\u{1F5FA} Driver View' },
+    { id:'payment', label:'\u{1F4B3} Payment' },
+  ];
+
+  return (
+    <>
+      <nav>
+        <div className="nav-logo">Cabs<span>Online</span></div>
+        {tabs.map(t => (
+          <button key={t.id}
+            className={`nav-tab${tab===t.id?' active':''}`}
+            onClick={()=>setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+      {tab==='book'    && <BookingPage    onBookingSuccess={r=>{setLastRef(r);}} />}
+      {tab==='track'   && <TrackerPage    lastRef={lastRef} />}
+      {tab==='driver'  && <DriverPage     />}
+      {tab==='payment' && <PaymentPage    lastRef={lastRef} />}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
